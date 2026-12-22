@@ -46,6 +46,29 @@ jQuery(function ($) {
         return $field;
     }
 
+    // Mirror the server-side gateway city policy, without modifying Ubigeo IDs.
+    function rtValidStandardCity(name) {
+        try {
+            return Array.from(name).length >= 3 &&
+                encodeURIComponent(name).replace(/%[0-9A-F]{2}/gi, 'x').length <= 29;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function rtStandardCity(district, province) {
+        district = $.trim(district || '');
+        province = $.trim(province || '');
+        if (rtValidStandardCity(district)) {
+            return district;
+        }
+        if (district.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase() ===
+                'CORONEL GREGORIO ALBARRACIN LANCHIPA') {
+            return 'CRL GREGORIO ALB LANCHIPA';
+        }
+        return rtValidStandardCity(province) ? province : '';
+    }
+
     function rtSyncStandardAddress(type) {
         var country = $('#' + type + '_country').val() || 'PE';
         var state = '';
@@ -53,7 +76,8 @@ jQuery(function ($) {
 
         if (country === 'PE') {
             state = rtSelectedText('#' + type + '_provincia');
-            city = rtSelectedText('#' + type + '_distrito');
+            var district = rtSelectedText('#' + type + '_distrito');
+            city = district ? rtStandardCity(district, state) : '';
         }
 
         rtEnsureHiddenStandardField(type + '_state').val(state);

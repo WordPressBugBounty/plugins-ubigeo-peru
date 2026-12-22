@@ -3,7 +3,7 @@ Contributors: renzotejada, huakotech, alexistejada
 Tags: ubigeo, peru, departamento, provincia, distrito
 Requires at least: 5.2
 Tested up to: 6.9
-Stable tag: 4.7.6
+Stable tag: 4.7.7
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -101,6 +101,11 @@ The information was obtained from the following urls:
 3. Ubigeo Peru Menu
 
 == Changelog ==
+
+= 4.7.7 =
+* Fix: compatibilidad con Culqi y pasarelas que limitan address_city a 3–29 caracteres; aplica el límite conservador de bytes UTF-8 en los campos estándar de ciudad.
+* Fix: utiliza un nombre corto reconocible para Coronel Gregorio Albarracín Lanchipa; si otro nombre no cumple el límite, utiliza la provincia real cuando sea válida.
+* Compatibilidad: normalización en PHP y JavaScript; conserva los IDs y nombres completos del catálogo de Ubigeo, las reglas de envío y los pedidos históricos.
 
 = 4.7.6 =
 * Fix: corrige la carga AJAX de distritos para resolver la provincia real de cada regla y evitar respuestas vacías cuando existen distritos válidos.

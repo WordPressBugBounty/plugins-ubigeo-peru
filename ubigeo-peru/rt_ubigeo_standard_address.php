@@ -16,11 +16,39 @@ if (!defined('ABSPATH')) {
  * At the same time, WooCommerce and payment gateways can consume readable
  * standard values:
  * - state = Province name
- * - city  = District name
+ * - city  = District name (gateway-safe short name when necessary)
  *
  * This is intentionally gateway-agnostic: it benefits Culqi, Izipay and any
  * integration that reads the normal WooCommerce address fields.
  */
+
+/**
+ * Keep the standard city safe for gateways with strict 3–29 limits (Culqi).
+ * Limit UTF-8 bytes as well as characters for integrations using strlen().
+ * The canonical district ID and name are never changed.
+ */
+function rt_ubigeo_standard_city_is_valid($name)
+{
+    return strlen($name) <= 29 && preg_match('/^.{3,29}$/usD', $name) === 1;
+}
+
+function rt_ubigeo_standard_city_name($district, $province)
+{
+    $district = trim(sanitize_text_field($district));
+    $province = trim(sanitize_text_field($province));
+
+    if (rt_ubigeo_standard_city_is_valid($district)) {
+        return $district;
+    }
+
+    // Recognizable short name for the only over-limit district in our seed catalog.
+    if (strtoupper(remove_accents($district)) === 'CORONEL GREGORIO ALBARRACIN LANCHIPA') {
+        return 'CRL GREGORIO ALB LANCHIPA';
+    }
+
+    // For other exceptional names use the real province, never a fabricated city.
+    return rt_ubigeo_standard_city_is_valid($province) ? $province : '';
+}
 
 /**
  * Resolve Province/District display names from Ubigeo IDs.
@@ -49,13 +77,14 @@ function rt_ubigeo_standard_address_names($departamento_id, $provincia_id, $dist
         ? rt_ubigeo_get_distrito_por_id($distrito_id)
         : array();
 
+    $province_name = (is_array($province) && !empty($province['provincia']))
+        ? sanitize_text_field($province['provincia']) : '';
+    $district_name = (is_array($district) && !empty($district['distrito']))
+        ? sanitize_text_field($district['distrito']) : '';
+
     return array(
-        'state' => (is_array($province) && !empty($province['provincia']))
-            ? sanitize_text_field($province['provincia'])
-            : '',
-        'city' => (is_array($district) && !empty($district['distrito']))
-            ? sanitize_text_field($district['distrito'])
-            : '',
+        'state' => $province_name,
+        'city' => rt_ubigeo_standard_city_name($district_name, $province_name),
     );
 }
 
